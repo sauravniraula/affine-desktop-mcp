@@ -1,6 +1,7 @@
 pub mod canvas;
 pub mod documents;
 pub mod drawing;
+pub mod erd;
 pub mod media;
 pub mod organization;
 pub mod server;

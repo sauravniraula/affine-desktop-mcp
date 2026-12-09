@@ -635,7 +635,12 @@ impl Storage {
             .clone()
             .unwrap_or_else(|| Uuid::new_v4().to_string());
         ensure!(identifier(&id), "Invalid documentId");
-        let bounds = canvas::layout(&params.nodes, &params.edges, params.direction)?;
+        let bounds = canvas::layout_with_limit(
+            &params.nodes,
+            &params.edges,
+            params.direction,
+            params.max_nodes,
+        )?;
         let document = build_document(&id, params.title.trim(), "", "edgeless")?;
         let elements = canvas::elements(&document)?;
         let by_id: HashMap<_, _> = params

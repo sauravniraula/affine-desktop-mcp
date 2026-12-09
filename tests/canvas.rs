@@ -304,3 +304,56 @@ fn invalid_geometry_labels_colors_ids_and_unknown_fields_are_rejected() {
         .is_err()
     );
 }
+
+#[test]
+fn optional_style_fields_default_to_previous_output_and_can_be_customized() {
+    let plain = node(json!({"id":"a","text":"A"}));
+    let props = canvas::shape_props(&plain, [0.0, 0.0, 100.0, 50.0]);
+    assert_eq!(props["strokeWidth"], 2.0);
+    assert_eq!(props["fontWeight"], "400");
+    assert_eq!(props["padding"], json!([10.0, 20.0]));
+
+    let styled =
+        node(json!({"id":"b","text":"B","strokeWidth":0,"fontWeight":"bold","textPadding":[2,4]}));
+    let props = canvas::shape_props(&styled, [0.0, 0.0, 100.0, 50.0]);
+    assert_eq!(props["strokeWidth"], 0.0);
+    assert_eq!(props["fontWeight"], "700");
+    assert_eq!(props["padding"], json!([2.0, 4.0]));
+
+    let bounds = [0.0, 0.0, 100.0, 50.0];
+    let default_edge = edge(json!({"id":"e","source":"a","target":"b"}));
+    let props = canvas::edge_props(&default_edge, bounds, bounds);
+    assert_eq!(props["strokeStyle"], "solid");
+    assert_eq!(props["labelStyle"]["fontSize"], 16.0);
+    assert_eq!(
+        props["labelStyle"]["color"],
+        json!({"light":"#172554","dark":"#e2e8f0"})
+    );
+
+    let styled_edge = edge(json!({"id":"e","source":"a","target":"b","strokeDash":true,
+        "strokeWidth":4,"labelColor":"#ff0000","labelFontSize":12}));
+    let props = canvas::edge_props(&styled_edge, bounds, bounds);
+    assert_eq!(props["strokeStyle"], "dash");
+    assert_eq!(props["strokeWidth"], 4.0);
+    assert_eq!(props["labelStyle"]["fontSize"], 12.0);
+    assert_eq!(props["labelStyle"]["color"], "#ff0000");
+}
+
+#[test]
+fn optional_style_fields_reject_out_of_range_values() {
+    let shape = node(json!({"id":"a","text":"A","strokeWidth":21}));
+    assert!(canvas::validate(&[shape], &[]).is_err());
+    let a = node(json!({"id":"a","text":"A"}));
+    for bad in [
+        json!({"labelFontSize":4}),
+        json!({"labelColor":"red"}),
+        json!({"strokeWidth":0}),
+    ] {
+        let mut value = json!({"id":"e","source":"a","target":"a"});
+        value
+            .as_object_mut()
+            .unwrap()
+            .extend(bad.as_object().unwrap().clone());
+        assert!(canvas::validate(std::slice::from_ref(&a), &[edge(value)]).is_err());
+    }
+}

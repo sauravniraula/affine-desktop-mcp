@@ -330,6 +330,10 @@ fn curve_edge(c: &Curve) -> Edge {
             canvas::Endpoint::None
         }),
         stroke_color: c.stroke.clone(),
+        stroke_width: None,
+        stroke_dash: false,
+        label_color: None,
+        label_font_size: None,
     }
 }
 fn curve_props(c: &Curve) -> Value {

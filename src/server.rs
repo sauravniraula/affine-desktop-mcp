@@ -1,6 +1,7 @@
 use crate::{
     canvas::{CreateCanvas, CreateDiagram, EditCanvas},
     drawing::{DrawPen, EraseCanvas},
+    erd::CreateErd,
     media::ImportMedia,
     organization::{ManageCollection, ManageFolder, ManageTag, SetDocumentTags},
     storage::Storage,
@@ -509,6 +510,26 @@ impl AffineServer {
         Parameters(p): Parameters<CreateDiagram>,
     ) -> Result<CallToolResult, ErrorData> {
         self.run(move |storage| storage.create_diagram(&p)).await
+    }
+
+    #[tool(
+        description = "Create a native editable Entity-Relationship Diagram (ERD) in AFFiNE without computing coordinates. Each entity becomes a header shape (table name) stacked on a body shape listing columns with PK/FK/UQ/IX tags, type, ? for nullable, AI for auto-increment and = default, followed by composite indexes. Set style.bodyLayout=\"table\" (diagram-wide or per entity) for a grid instead: one row per column split into key (PK/FK badge fill), name and type cells, with configurable keyColumnWidth, nameColumnWidth, gridColor, primaryKeyFillColor, foreignKeyFillColor and keyTextColor. Relationships become connectors between bodies labeled with cardinality (1, 0..1, 1..*, 0..*), optionally dashed. Everything is customizable: diagram-wide `style` (sizes, row height, colors, borders, fonts, alignment, padding, shape) overridable per entity, `relationshipStyle` overridable per relationship (color, width, routing, label color/size, endpoints, anchors) and `layout` spacing. Auto-layout TB or LR keeps header and body together; explicit entity positions override it. Use stable entity/relationship/document IDs. Requires writes enabled and AFFiNE Desktop CLOSED; backed up and atomic. Reopen AFFiNE after creation.",
+        annotations(
+            read_only_hint = false,
+            destructive_hint = false,
+            idempotent_hint = false,
+            open_world_hint = false
+        )
+    )]
+    async fn affine_create_erd(
+        &self,
+        Parameters(p): Parameters<CreateErd>,
+    ) -> Result<CallToolResult, ErrorData> {
+        self.run(move |storage| {
+            let diagram = crate::erd::into_diagram(p)?;
+            storage.create_diagram(&diagram)
+        })
+        .await
     }
 
     #[tool(
